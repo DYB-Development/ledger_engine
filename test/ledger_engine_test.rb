@@ -117,4 +117,14 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal [ [ first, paper, 40, { "sheets" => 500 } ], [ second, paper, 40, { "sheets" => 500 } ] ], book.entries.order(:id).map { |entry| [ entry.id, entry.source, entry.amount, entry.details ] }
   end
+
+  test "the entries a record wrote are listed with their reversals in the order they were written, each reversal taking its amount back" do
+    ada = Worker.create!(name: "Ada")
+    day = LedgerEngine.account_for(ada, "Day", unit: "hours")
+    roof = LedgerEngine.account_for(nil, "Roof wash", unit: "hours")
+    LedgerEngine.keep_entry(ada, from: day, to: roof, amount: 6, on: Date.new(2026, 9, 18), name: "Roof wash")
+    LedgerEngine.keep_entry(ada, from: day, to: roof, amount: 4, on: Date.new(2026, 9, 18), name: "Roof wash")
+
+    assert_equal [ 6, -6, 4 ], LedgerEngine.entries_written_by(ada).map(&:amount)
+  end
 end

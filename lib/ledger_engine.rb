@@ -2,6 +2,8 @@ require "ledger_engine/version"
 require "ledger_engine/engine"
 
 module LedgerEngine
+  Written = Data.define(:written_at, :on, :amount)
+
   def self.account_for(holder, purpose, unit:)
     accounts = Book.current.accounts.create_with(unit: unit)
     holder&.new_record? ? accounts.new(holder: holder, name: purpose) : accounts.find_or_create_by!(holder: holder, name: purpose)
@@ -35,5 +37,12 @@ module LedgerEngine
 
   def self.write_entry(source, from:, to:, amount:, on:, name:, details: {})
     Book.current.entries.create!(from_account: from, to_account: to, amount: amount, on: on, name: name, details: details, source: source).id
+  end
+
+  def self.entries_written_by(source)
+    written = Entry.where(source: source)
+    written.or(Entry.where(reverses_id: written.select(:id))).order(:id).map do |entry|
+      Written.new(written_at: entry.created_at, on: entry.on, amount: entry.reverses_id? ? -entry.amount : entry.amount)
+    end
   end
 end
