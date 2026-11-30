@@ -14,4 +14,10 @@ class LedgerEngine::BookTest < ActiveSupport::TestCase
 
     assert_nil LedgerEngine::Book.find_by(id: other_book.id)
   end
+
+  test "with no current account the book cannot be opened" do
+    LedgerEngine::Current.reset
+
+    assert_raises(LedgerEngine::Current::NoAccount) { LedgerEngine::Book.current }
+  end
 end

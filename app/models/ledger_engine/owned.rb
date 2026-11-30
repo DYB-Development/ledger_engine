@@ -3,7 +3,7 @@ module LedgerEngine
     extend ActiveSupport::Concern
 
     included do
-      default_scope { where(account_id: Current.account_id) }
+      default_scope { where(account_id: Current.account_id!) }
 
       validate :links_within_the_account
     end
