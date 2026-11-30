@@ -3,6 +3,7 @@ require "ledger_engine/engine"
 
 module LedgerEngine
   Written = Data.define(:written_at, :on, :amount)
+  Unclosed = Data.define(:account_name, :holder, :starts_on)
 
   def self.account_for(holder, purpose, unit:)
     accounts = Book.current.accounts.create_with(unit: unit)
@@ -66,5 +67,11 @@ module LedgerEngine
       [ entry.source_id, { from_account_id: entry.from_account_id, to_account_id: entry.to_account_id, amount: entry.amount, on: entry.on } ]
     end
     written.distinct.pluck(:source_id).to_h { |source_id| [ source_id, standing[source_id] ] }
+  end
+
+  def self.unclosed_periods
+    Account.where.not(allowance: nil).includes(:holder).order(:id).flat_map do |account|
+      account.unclosed_period_starts.map { |start| Unclosed.new(account_name: account.name, holder: account.holder, starts_on: start) }
+    end
   end
 end

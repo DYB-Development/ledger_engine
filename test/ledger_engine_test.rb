@@ -173,4 +173,13 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal [ [ kept.id, removed.id ], [ 20, Date.new(2026, 9, 1) ], nil ], [ standing.keys.sort, standing[kept.id].values_at(:amount, :on), standing[removed.id] ]
   end
+
+  test "every refilled account's ended periods that were never closed are listed with the account's name, its holder and the day each period started" do
+    washer = Worker.create!(name: "Pressure washer")
+    LedgerEngine.day_account_for(washer, time_zone: "America/Chicago", from: Date.new(2026, 11, 2))
+
+    unclosed = travel_to(Time.utc(2026, 11, 3, 18)) { LedgerEngine.unclosed_periods }
+
+    assert_equal [ [ "Day", washer, Date.new(2026, 11, 2) ] ], unclosed.map { |period| [ period.account_name, period.holder, period.starts_on ] }
+  end
 end
