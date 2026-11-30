@@ -32,4 +32,10 @@ class LedgerEngine::EntryTest < ActiveSupport::TestCase
 
     assert_equal [ "An entry moves an amount between two different accounts" ], entry.tap(&:validate).errors[:base]
   end
+
+  test "a saved entry cannot be changed" do
+    entry = @book.entries.create!(from_account: @checking, to_account: @spent, amount: 40, on: Date.new(2026, 11, 2))
+
+    assert_raises(ActiveRecord::ReadOnlyRecord) { entry.update!(amount: 50) }
+  end
 end

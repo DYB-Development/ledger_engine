@@ -12,6 +12,8 @@ module LedgerEngine
 
     before_validation { self.unit = from_account&.unit }
 
+    def readonly? = persisted?
+
     private
 
     def moves_between_two_accounts
