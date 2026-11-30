@@ -45,4 +45,6 @@ module LedgerEngine
       Written.new(written_at: entry.created_at, on: entry.on, amount: entry.reverses_id? ? -entry.amount : entry.amount)
     end
   end
+
+  def self.entries?(source) = Entry.exists?(source: source)
 end

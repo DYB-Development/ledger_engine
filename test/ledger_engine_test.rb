@@ -127,4 +127,14 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal [ 6, -6, 4 ], LedgerEngine.entries_written_by(ada).map(&:amount)
   end
+
+  test "a record has entries once it has written one" do
+    book = LedgerEngine::Book.current
+    checking = book.accounts.create!(name: "Checking", unit: "USD")
+    spent = book.accounts.create!(name: "Spent", unit: "USD")
+    paper = Worker.create!(name: "Paper")
+    LedgerEngine.write_entry(paper, from: checking, to: spent, amount: 40, on: Date.new(2026, 11, 2), name: "Paper")
+
+    assert_equal [ true, false ], [ paper, Worker.create!(name: "Pens") ].map { |record| LedgerEngine.entries?(record) }
+  end
 end
