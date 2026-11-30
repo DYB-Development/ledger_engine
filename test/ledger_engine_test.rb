@@ -160,4 +160,17 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal({ first.id => 10, second.id => 5 }, LedgerEngine.balances_by_holder(Worker.all, "On hand"))
   end
+
+  test "the standing entry of every record of one type that wrote to the books comes back under its id, with nothing for a record whose entries were all reversed" do
+    kept = Worker.create!(name: "Kept batch")
+    removed = Worker.create!(name: "Removed batch")
+    bought = LedgerEngine.account_for(nil, "Bought", unit: "soap")
+    LedgerEngine.keep_entry(kept, from: bought, to: LedgerEngine.account_for(kept, "On hand", unit: "soap"), amount: 20, on: Date.new(2026, 9, 1), name: "Bought")
+    LedgerEngine.keep_entry(removed, from: bought, to: LedgerEngine.account_for(removed, "On hand", unit: "soap"), amount: 5, on: Date.new(2026, 9, 2), name: "Bought")
+    LedgerEngine.reverse_entry(removed)
+
+    standing = LedgerEngine.standing_entries_by_source("Worker")
+
+    assert_equal [ [ kept.id, removed.id ], [ 20, Date.new(2026, 9, 1) ], nil ], [ standing.keys.sort, standing[kept.id].values_at(:amount, :on), standing[removed.id] ]
+  end
 end

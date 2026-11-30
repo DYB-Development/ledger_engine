@@ -59,4 +59,12 @@ module LedgerEngine
     moved_out = Entry.where(from_account_id: holder_of.keys).group(:from_account_id).sum(:amount)
     holder_of.to_h { |account_id, holder_id| [ holder_id, moved_in.fetch(account_id, 0) - moved_out.fetch(account_id, 0) ] }
   end
+
+  def self.standing_entries_by_source(source_type)
+    written = Entry.where(source_type: source_type)
+    standing = written.merge(Entry.standing).order(:id).to_h do |entry|
+      [ entry.source_id, { from_account_id: entry.from_account_id, to_account_id: entry.to_account_id, amount: entry.amount, on: entry.on } ]
+    end
+    written.distinct.pluck(:source_id).to_h { |source_id| [ source_id, standing[source_id] ] }
+  end
 end
