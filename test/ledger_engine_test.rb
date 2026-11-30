@@ -20,4 +20,12 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_predicate account, :new_record?
   end
+
+  test "a worker's day account holds 24 hours a day in their time zone and closes to their own unaccounted account" do
+    ada = Worker.create!(name: "Ada")
+
+    day = LedgerEngine.day_account_for(ada, time_zone: "America/Chicago", from: Date.new(2026, 11, 2))
+
+    assert_equal [ 24, "day", "America/Chicago", Date.new(2026, 11, 2), ada, "Unaccounted", ada, "hours" ], [ day.allowance, day.period_length, day.time_zone, day.periods_start_on, day.holder, day.remainder_account.name, day.remainder_account.holder, day.unit ]
+  end
 end

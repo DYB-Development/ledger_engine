@@ -6,4 +6,12 @@ module LedgerEngine
     accounts = Book.current.accounts.create_with(unit: unit)
     holder&.new_record? ? accounts.new(holder: holder, name: purpose) : accounts.find_or_create_by!(holder: holder, name: purpose)
   end
+
+  def self.day_account_for(holder, time_zone:, from:)
+    book = Book.current
+    clock = book.accounts.create_with(unit: "hours").find_or_create_by!(holder: nil, name: "Clock")
+    unaccounted = account_for(holder, "Unaccounted", unit: "hours")
+    book.accounts.create_with(unit: "hours", allowance: 24, period_length: "day", time_zone: time_zone, remainder_account: unaccounted, refilled_from: clock, periods_start_on: from)
+      .find_or_create_by!(holder: holder, name: "Day")
+  end
 end
