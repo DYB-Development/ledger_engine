@@ -12,6 +12,13 @@ class LedgerEngine::EntryDatabaseRulesTest < ActiveSupport::TestCase
     assert_equal [ true, true ], [ 0, -5 ].map { |amount| refused? { insert(amount: amount) } }
   end
 
+  test "the database refuses a second reversal of the same entry written straight to it" do
+    original = insert.rows.first.first
+    insert(from_account_id: @savings.id, to_account_id: @chase.id, reverses_id: original)
+
+    assert refused? { insert(from_account_id: @savings.id, to_account_id: @chase.id, reverses_id: original) }
+  end
+
   private
 
   def insert(**values)
