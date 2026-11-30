@@ -13,4 +13,11 @@ class LedgerEngine::PeriodAccountTest < ActiveSupport::TestCase
 
     assert_equal [ 24, "day", "America/Chicago", @unaccounted, @clock, Date.new(2026, 11, 2) ], day.reload.then { |saved| [ saved.allowance, saved.period_length, saved.time_zone, saved.remainder_account, saved.refilled_from, saved.periods_start_on ] }
   end
+
+  test "a remainder account in another unit is refused" do
+    cash = @book.accounts.create!(name: "Cash", unit: "USD")
+    day = @book.accounts.build(name: "Ada's day", unit: "hours", allowance: 24, period_length: "day", time_zone: "America/Chicago", remainder_account: cash, refilled_from: @clock)
+
+    assert_equal [ "must be in hours" ], day.tap(&:validate).errors[:remainder_account]
+  end
 end

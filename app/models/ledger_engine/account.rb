@@ -11,6 +11,8 @@ module LedgerEngine
     has_many :entries_in, class_name: "LedgerEngine::Entry", foreign_key: :to_account_id, inverse_of: :to_account, dependent: :restrict_with_exception
     has_many :entries_out, class_name: "LedgerEngine::Entry", foreign_key: :from_account_id, inverse_of: :from_account, dependent: :restrict_with_exception
 
+    validate :remainder_in_the_same_unit
+
     def balance_on(date) = entries_in.where(on: ..date).sum(:amount) - entries_out.where(on: ..date).sum(:amount)
 
     def history(within)
@@ -19,6 +21,10 @@ module LedgerEngine
     end
 
     private
+
+    def remainder_in_the_same_unit
+      errors.add(:remainder_account, "must be in #{unit}") if remainder_account && remainder_account.unit != unit
+    end
 
     def line_for(entry)
       (entry.to_account == self) ? Line.new(entry, entry.from_account, entry.amount) : Line.new(entry, entry.to_account, -entry.amount)
