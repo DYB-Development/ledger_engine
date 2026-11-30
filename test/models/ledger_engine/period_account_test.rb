@@ -26,4 +26,12 @@ class LedgerEngine::PeriodAccountTest < ActiveSupport::TestCase
 
     assert_equal [ "is not included in the list" ], day.tap(&:validate).errors[:period_length]
   end
+
+  test "each period starts with a stored entry putting the allowance in the account on the day the period starts in its time zone" do
+    day = @book.accounts.create!(name: "Ada's day", unit: "hours", allowance: 24, period_length: "day", time_zone: "America/Chicago", remainder_account: @unaccounted, refilled_from: @clock, periods_start_on: Date.new(2026, 11, 2))
+
+    travel_to(Time.utc(2026, 11, 4, 3)) { day.refill_and_close! }
+
+    assert_equal [ [ @clock.id, 24, Date.new(2026, 11, 2) ], [ @clock.id, 24, Date.new(2026, 11, 3) ] ], day.entries_in.where(period_part: "fill").order(:on).pluck(:from_account_id, :amount, :on)
+  end
 end
