@@ -23,6 +23,6 @@ module LedgerEngine
     return if standing && values.all? { |part, value| standing.public_send(part) == value }
 
     standing&.reverse!
-    Book.current.entries.create!(**values, source: source)
+    Book.current.entries.create!(**values, source: source) unless amount.to_d.zero?
   end
 end

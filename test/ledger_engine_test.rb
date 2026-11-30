@@ -72,4 +72,16 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal [ { "started_at" => "08:00" }, { "started_at" => "08:00" }, { "started_at" => "09:00" } ], book.entries.order(:id).pluck(:details)
   end
+
+  test "keeping a record's entry at an amount of zero reverses the standing entry and writes no new one" do
+    book = LedgerEngine::Book.current
+    checking = book.accounts.create!(name: "Checking", unit: "USD")
+    spent = book.accounts.create!(name: "Spent", unit: "USD")
+    paper = Worker.create!(name: "Paper")
+    LedgerEngine.keep_entry(paper, from: checking, to: spent, amount: 40, on: Date.new(2026, 11, 2), name: "Paper")
+
+    LedgerEngine.keep_entry(paper, from: checking, to: spent, amount: 0, on: Date.new(2026, 11, 2), name: "Paper")
+
+    assert_equal [ [ checking.id, spent.id, 40 ], [ spent.id, checking.id, 40 ] ], book.entries.order(:id).pluck(:from_account_id, :to_account_id, :amount)
+  end
 end
