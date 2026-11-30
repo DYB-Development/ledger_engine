@@ -12,6 +12,8 @@ module LedgerEngine
     has_many :entries_in, class_name: "LedgerEngine::Entry", foreign_key: :to_account_id, inverse_of: :to_account, dependent: :restrict_with_exception
     has_many :entries_out, class_name: "LedgerEngine::Entry", foreign_key: :from_account_id, inverse_of: :from_account, dependent: :restrict_with_exception
 
+    before_validation { self.periods_start_on ||= today_in_zone if refilled? && time_zone }
+
     validate :remainder_in_the_same_unit
     validates :period_length, inclusion: { in: PERIOD_LENGTHS }, allow_nil: true
 

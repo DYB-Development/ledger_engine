@@ -3,6 +3,8 @@ module LedgerEngine
     module Refilled
       PERIOD_LENGTHS = %w[day week month].freeze
 
+      def refilled? = allowance.present?
+
       def refill_and_close!(today: today_in_zone)
         period_starts_through(today).each do |start|
           fill(start)

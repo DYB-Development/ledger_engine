@@ -61,4 +61,10 @@ class LedgerEngine::PeriodAccountTest < ActiveSupport::TestCase
 
     assert_no_difference(-> { @book.entries.count }) { travel_to(Time.utc(2026, 11, 4, 3)) { day.refill_and_close! } }
   end
+
+  test "an account given an allowance with no start date starts its periods on that day in its time zone" do
+    day = travel_to(Time.utc(2026, 11, 4, 3)) { @book.accounts.create!(name: "Ada's day", unit: "hours", allowance: 24, period_length: "day", time_zone: "America/Chicago", remainder_account: @unaccounted, refilled_from: @clock) }
+
+    assert_equal Date.new(2026, 11, 3), day.periods_start_on
+  end
 end
