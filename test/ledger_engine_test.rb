@@ -192,4 +192,16 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal [ true, false ], [ LedgerEngine.account_used?(batch, "On hand"), LedgerEngine.account_used?(soap, "Used") ]
   end
+
+  test "the amount moved into a record's account within a date range counts only that range" do
+    washer = Worker.create!(name: "Pressure washer")
+    dana = Worker.create!(name: "Dana Reyes")
+    day = LedgerEngine.day_account_for(washer, time_zone: "America/Chicago", from: Date.new(2026, 11, 1))
+    time = LedgerEngine.account_for(dana, "Time", unit: "hours")
+    [ [ Date.new(2026, 10, 31), 1 ], [ Date.new(2026, 11, 2), 3 ], [ Date.new(2026, 11, 20), 2 ], [ Date.new(2026, 12, 1), 4 ] ].each do |on, hours|
+      LedgerEngine::Book.current.entries.create!(from_account: day, to_account: time, amount: hours, on: on, name: "Work")
+    end
+
+    assert_equal 5, LedgerEngine.moved_within(dana, "Time", within: Date.new(2026, 11, 1)..Date.new(2026, 11, 30))
+  end
 end

@@ -79,4 +79,9 @@ module LedgerEngine
     accounts = Account.where(holder: holder, name: purpose).select(:id)
     Entry.where(to_account_id: accounts).or(Entry.where(from_account_id: accounts)).exists?
   end
+
+  def self.moved_within(holder, purpose, within:)
+    accounts = Account.where(holder: holder, name: purpose).select(:id)
+    Entry.where(to_account_id: accounts, on: within).sum(:amount) - Entry.where(from_account_id: accounts, on: within).sum(:amount)
+  end
 end
