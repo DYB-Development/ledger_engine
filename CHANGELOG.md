@@ -8,3 +8,7 @@ All notable changes to this project are documented here, following
 
 ### Added
 - Mountable `LedgerEngine` Rails engine on PostgreSQL.
+- Books, accounts and entries scoped to `LedgerEngine::Current.account_id`.
+- Entries that are never edited and are reversed once, with the database refusing an amount of zero or less, a second reversal and a move between units.
+- Accounts refilled and closed each day, week or month, and `LedgerEngine::ClosePeriodsJob` to fill and close them in every book.
+- Methods on `LedgerEngine` to open accounts, keep, write and reverse entries, and read balances and histories.
