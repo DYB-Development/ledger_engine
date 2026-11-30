@@ -19,6 +19,12 @@ class LedgerEngine::EntryDatabaseRulesTest < ActiveSupport::TestCase
     assert refused? { insert(from_account_id: @savings.id, to_account_id: @chase.id, reverses_id: original) }
   end
 
+  test "the database refuses an entry between accounts of different units written straight to it" do
+    clock = LedgerEngine.account_for(nil, "Clock", unit: "hours")
+
+    assert refused? { insert(to_account_id: clock.id, unit: "USD") }
+  end
+
   private
 
   def insert(**values)
