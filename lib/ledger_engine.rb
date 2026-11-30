@@ -52,4 +52,11 @@ module LedgerEngine
     accounts = Account.where(holder: holders, name: purpose).select(:id)
     Entry.where(to_account_id: accounts, on: ..on).sum(:amount) - Entry.where(from_account_id: accounts, on: ..on).sum(:amount)
   end
+
+  def self.balances_by_holder(holders, purpose)
+    holder_of = Account.where(holder: holders, name: purpose).pluck(:id, :holder_id).to_h
+    moved_in = Entry.where(to_account_id: holder_of.keys).group(:to_account_id).sum(:amount)
+    moved_out = Entry.where(from_account_id: holder_of.keys).group(:from_account_id).sum(:amount)
+    holder_of.to_h { |account_id, holder_id| [ holder_id, moved_in.fetch(account_id, 0) - moved_out.fetch(account_id, 0) ] }
+  end
 end

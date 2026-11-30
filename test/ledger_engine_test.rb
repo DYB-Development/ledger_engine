@@ -147,4 +147,17 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal [ 20, 25 ], [ Date.new(2026, 9, 10), Date.new(2026, 9, 20) ].map { |date| LedgerEngine.balance_of([ first, second ], "On hand", on: date) }
   end
+
+  test "the balances of many records' accounts for a purpose come back under each record's id, counting every date" do
+    first = Worker.create!(name: "First batch")
+    second = Worker.create!(name: "Second batch")
+    bought = LedgerEngine.account_for(nil, "Bought", unit: "soap")
+    used = LedgerEngine.account_for(nil, "Used", unit: "soap")
+    first_on_hand = LedgerEngine.account_for(first, "On hand", unit: "soap")
+    LedgerEngine.write_entry(first, from: bought, to: first_on_hand, amount: 20, on: Date.new(2026, 9, 1), name: "Bought")
+    LedgerEngine.write_entry(first, from: first_on_hand, to: used, amount: 10, on: Date.new(2026, 9, 10), name: "Used")
+    LedgerEngine.write_entry(second, from: bought, to: LedgerEngine.account_for(second, "On hand", unit: "soap"), amount: 5, on: Date.current + 30, name: "Bought")
+
+    assert_equal({ first.id => 10, second.id => 5 }, LedgerEngine.balances_by_holder(Worker.all, "On hand"))
+  end
 end
