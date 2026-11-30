@@ -8,5 +8,5 @@ group :development, :test do
   gem "puma"
   gem "pg"
   gem "propshaft"
-  gem "minitest", "~> 5.0"
+  gem "minitest", "~> 6.1"
 end
