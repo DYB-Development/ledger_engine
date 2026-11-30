@@ -5,6 +5,7 @@ module LedgerEngine
     belongs_to :book
     belongs_to :from_account, class_name: "LedgerEngine::Account"
     belongs_to :to_account, class_name: "LedgerEngine::Account"
+    belongs_to :reverses, class_name: "LedgerEngine::Entry", optional: true
 
     validates :amount, numericality: { greater_than: 0 }
     validate :moves_within_one_unit
@@ -13,6 +14,10 @@ module LedgerEngine
     before_validation { self.unit = from_account&.unit }
 
     def readonly? = persisted?
+
+    def reverse!(on: self.on)
+      self.class.create!(book: book, from_account: to_account, to_account: from_account, amount: amount, on: on, reverses: self)
+    end
 
     private
 

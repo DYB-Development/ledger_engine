@@ -38,4 +38,12 @@ class LedgerEngine::EntryTest < ActiveSupport::TestCase
 
     assert_raises(ActiveRecord::ReadOnlyRecord) { entry.update!(amount: 50) }
   end
+
+  test "reversing an entry moves the same amount back and points at the entry it reverses" do
+    entry = @book.entries.create!(from_account: @checking, to_account: @spent, amount: 40, on: Date.new(2026, 11, 2))
+
+    reversal = entry.reverse!(on: Date.new(2026, 11, 5))
+
+    assert_equal [ @spent, @checking, 40, Date.new(2026, 11, 5), entry ], [ reversal.from_account, reversal.to_account, reversal.amount, reversal.on, reversal.reverses ]
+  end
 end
