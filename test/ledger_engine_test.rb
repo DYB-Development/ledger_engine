@@ -239,4 +239,17 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal [ [ "Parking", 30 ] ], moves.map { |move| [ move.name, move.amount ] }
   end
+
+  test "the moves of every account with a purpose in a date range leave out period fills and closes and carry each entry's details" do
+    washer = Worker.create!(name: "Pressure washer")
+    day = LedgerEngine.day_account_for(washer, time_zone: "America/Chicago", from: Date.new(2026, 11, 2))
+    overhead = LedgerEngine.account_for(washer, "Overhead", unit: "hours")
+    LedgerEngine.keep_entry(washer, from: day, to: overhead, amount: 3, on: Date.new(2026, 11, 2), name: "Driveway", details: { "resource_id" => washer.id })
+    LedgerEngine.reverse_entry(washer)
+    travel_to(Time.utc(2026, 11, 4, 12)) { day.refill_and_close! }
+
+    moves = LedgerEngine.moves_of_every("Day", within: Date.new(2026, 11, 1)..Date.new(2026, 11, 30))
+
+    assert_equal [ [ "Driveway", -3, false, { "resource_id" => washer.id } ], [ "Driveway", 3, true, { "resource_id" => washer.id } ] ], moves.map { |move| [ move.name, move.amount, move.reversal, move.details ] }
+  end
 end

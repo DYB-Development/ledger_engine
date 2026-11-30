@@ -94,6 +94,14 @@ module LedgerEngine
     entries.includes(from_account: :holder, to_account: :holder).order(:on, :id).map { |entry| move_of(entry, ids) }
   end
 
+  def self.moves_of_every(purpose, within:)
+    accounts = Account.where(name: purpose).select(:id)
+    Entry.where(on: within, period_part: nil).where(to_account_id: accounts).or(Entry.where(on: within, period_part: nil, from_account_id: accounts))
+      .joins(:to_account).select("ledger_engine_entries.*", "ledger_engine_accounts.name AS to_account_name").order(:on, :id).map do |entry|
+        Move.new(on: entry.on, name: entry.name, other_account: nil, other_holder: nil, amount: (entry.to_account_name == purpose) ? entry.amount : -entry.amount, reversal: entry.reverses_id?, details: entry.details)
+      end
+  end
+
   def self.move_of(entry, ids)
     coming_in = ids.include?(entry.to_account_id)
     other = coming_in ? entry.from_account : entry.to_account
