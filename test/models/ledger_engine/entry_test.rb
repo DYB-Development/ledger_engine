@@ -26,4 +26,10 @@ class LedgerEngine::EntryTest < ActiveSupport::TestCase
 
     assert_equal [ "An entry cannot move USD into hours" ], entry.tap(&:validate).errors[:base]
   end
+
+  test "an entry from an account to itself is refused" do
+    entry = @book.entries.build(from_account: @checking, to_account: @checking, amount: 1, on: Date.new(2026, 11, 2))
+
+    assert_equal [ "An entry moves an amount between two different accounts" ], entry.tap(&:validate).errors[:base]
+  end
 end

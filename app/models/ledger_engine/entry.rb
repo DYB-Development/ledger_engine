@@ -8,10 +8,17 @@ module LedgerEngine
 
     validates :amount, numericality: { greater_than: 0 }
     validate :moves_within_one_unit
+    validate :moves_between_two_accounts
 
     before_validation { self.unit = from_account&.unit }
 
     private
+
+    def moves_between_two_accounts
+      return unless from_account && from_account == to_account
+
+      errors.add(:base, "An entry moves an amount between two different accounts")
+    end
 
     def moves_within_one_unit
       return unless from_account && to_account && from_account.unit != to_account.unit
