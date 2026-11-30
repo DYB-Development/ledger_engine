@@ -67,4 +67,16 @@ class LedgerEngine::PeriodAccountTest < ActiveSupport::TestCase
 
     assert_equal Date.new(2026, 11, 3), day.periods_start_on
   end
+
+  test "a new entry in a closed period reverses that period's close and writes a new one for what is now left" do
+    client = @book.accounts.create!(name: "Client work", unit: "hours")
+    day = @book.accounts.create!(name: "Ada's day", unit: "hours", allowance: 24, period_length: "day", time_zone: "America/Chicago", remainder_account: @unaccounted, refilled_from: @clock, periods_start_on: Date.new(2026, 11, 2))
+    travel_to(Time.utc(2026, 11, 4, 3)) do
+      day.refill_and_close!
+
+      @book.entries.create!(from_account: day, to_account: client, amount: 4, on: Date.new(2026, 11, 2))
+    end
+
+    assert_equal [ [ 20 ], 0 ], [ LedgerEngine::Entry.standing.where(period_part: "close", period_starts_on: Date.new(2026, 11, 2)).pluck(:amount), day.balance_on(Date.new(2026, 11, 2)) ]
+  end
 end

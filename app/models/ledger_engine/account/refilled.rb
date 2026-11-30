@@ -12,6 +12,14 @@ module LedgerEngine
         end
       end
 
+      def reclose(date)
+        start = period_start_for(date)
+        return unless period_end(start) < today_in_zone && filled?(start)
+
+        Entry.standing.where(period_part: "close", period_starts_on: start).where(from_account: self).or(Entry.standing.where(period_part: "close", period_starts_on: start, to_account: self)).first&.reverse!
+        close(start)
+      end
+
       private
 
       def today_in_zone = Time.current.in_time_zone(time_zone).to_date
@@ -36,7 +44,7 @@ module LedgerEngine
 
       def period_end(start) = next_period_start(start) - 1
 
-      def filled?(start) = entries_in.exists?(period_part: "fill", period_starts_on: start)
+      def filled?(start) = entries_in.standing.exists?(period_part: "fill", period_starts_on: start)
 
       def fill(start)
         return if filled?(start)
