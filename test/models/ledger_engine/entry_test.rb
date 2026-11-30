@@ -19,4 +19,11 @@ class LedgerEngine::EntryTest < ActiveSupport::TestCase
 
     assert_equal [ "must be greater than 0" ], entry.tap(&:validate).errors[:amount]
   end
+
+  test "an entry between accounts of different units is refused with both units named" do
+    hours = @book.accounts.create!(name: "Ada's day", unit: "hours")
+    entry = @book.entries.build(from_account: @checking, to_account: hours, amount: 1, on: Date.new(2026, 11, 2))
+
+    assert_equal [ "An entry cannot move USD into hours" ], entry.tap(&:validate).errors[:base]
+  end
 end
