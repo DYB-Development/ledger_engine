@@ -48,4 +48,15 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal [ [ checking.id, spent.id, 40 ], [ spent.id, checking.id, 40 ], [ checking.id, spent.id, 55 ] ], book.entries.order(:id).pluck(:from_account_id, :to_account_id, :amount)
   end
+
+  test "keeping a record's entry with the values of its standing entry writes nothing" do
+    book = LedgerEngine::Book.current
+    checking = book.accounts.create!(name: "Checking", unit: "USD")
+    spent = book.accounts.create!(name: "Spent", unit: "USD")
+    paper = Worker.create!(name: "Paper")
+    values = { from: checking, to: spent, amount: 40, on: Date.new(2026, 11, 2), name: "Paper" }
+    LedgerEngine.keep_entry(paper, **values)
+
+    assert_no_difference(-> { book.entries.count }) { LedgerEngine.keep_entry(paper, **values) }
+  end
 end

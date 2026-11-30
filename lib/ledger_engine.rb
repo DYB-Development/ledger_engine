@@ -18,7 +18,11 @@ module LedgerEngine
   end
 
   def self.keep_entry(source, from:, to:, amount:, on:, name:)
-    Entry.standing.where(source: source).last&.reverse!
-    Book.current.entries.create!(from_account: from, to_account: to, amount: amount, on: on, name: name, source: source)
+    values = { from_account: from, to_account: to, amount: amount, on: on, name: name }
+    standing = Entry.standing.where(source: source).last
+    return if standing && values.all? { |part, value| standing.public_send(part) == value }
+
+    standing&.reverse!
+    Book.current.entries.create!(**values, source: source)
   end
 end
