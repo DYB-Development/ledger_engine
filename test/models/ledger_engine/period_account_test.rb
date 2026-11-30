@@ -79,4 +79,15 @@ class LedgerEngine::PeriodAccountTest < ActiveSupport::TestCase
 
     assert_equal [ [ 20 ], 0 ], [ LedgerEngine::Entry.standing.where(period_part: "close", period_starts_on: Date.new(2026, 11, 2)).pluck(:amount), day.balance_on(Date.new(2026, 11, 2)) ]
   end
+
+  test "a past period tells how much was moved out and how much went to the remainder account" do
+    client = @book.accounts.create!(name: "Client work", unit: "hours")
+    day = @book.accounts.create!(name: "Ada's day", unit: "hours", allowance: 24, period_length: "day", time_zone: "America/Chicago", remainder_account: @unaccounted, refilled_from: @clock, periods_start_on: Date.new(2026, 11, 2))
+    @book.entries.create!(from_account: day, to_account: client, amount: 8, on: Date.new(2026, 11, 2))
+    travel_to(Time.utc(2026, 11, 4, 3)) { day.refill_and_close! }
+
+    period = day.period_on(Date.new(2026, 11, 2))
+
+    assert_equal [ 8, 16 ], [ period.moved_out, period.to_remainder ]
+  end
 end

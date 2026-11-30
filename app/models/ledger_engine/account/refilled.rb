@@ -3,6 +3,8 @@ module LedgerEngine
     module Refilled
       PERIOD_LENGTHS = %w[day week month].freeze
 
+      Period = Data.define(:starts_on, :ends_on, :moved_out, :to_remainder)
+
       def refilled? = allowance.present?
 
       def refill_and_close!(today: today_in_zone)
@@ -10,6 +12,14 @@ module LedgerEngine
           fill(start)
           close(start) if period_end(start) < today
         end
+      end
+
+      def period_on(date)
+        start = period_start_for(date)
+        within = start..period_end(start)
+        moved_out = entries_out.where(on: within, period_part: nil).sum(:amount) - entries_in.where(on: within, period_part: nil).sum(:amount)
+        to_remainder = entries_out.standing.where(period_part: "close", period_starts_on: start).sum(:amount) - entries_in.standing.where(period_part: "close", period_starts_on: start).sum(:amount)
+        Period.new(starts_on: start, ends_on: within.end, moved_out: moved_out, to_remainder: to_remainder)
       end
 
       def reclose(date)
