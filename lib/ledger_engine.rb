@@ -16,4 +16,9 @@ module LedgerEngine
     day.update!(periods_start_on: from) if from < day.periods_start_on
     day
   end
+
+  def self.keep_entry(source, from:, to:, amount:, on:, name:)
+    Entry.standing.where(source: source).last&.reverse!
+    Book.current.entries.create!(from_account: from, to_account: to, amount: amount, on: on, name: name, source: source)
+  end
 end

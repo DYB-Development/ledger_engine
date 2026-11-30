@@ -35,4 +35,17 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal Date.new(2026, 10, 30), LedgerEngine.day_account_for(washer, time_zone: "America/Chicago", from: Date.new(2026, 10, 30)).periods_start_on
   end
+
+  test "keeping a record's entry with new values reverses the standing entry and writes the new one" do
+    book = LedgerEngine::Book.current
+    checking = book.accounts.create!(name: "Checking", unit: "USD")
+    spent = book.accounts.create!(name: "Spent", unit: "USD")
+    paper = Worker.create!(name: "Paper")
+    values = { from: checking, to: spent, amount: 40, on: Date.new(2026, 11, 2), name: "Paper" }
+
+    LedgerEngine.keep_entry(paper, **values)
+    LedgerEngine.keep_entry(paper, **values, amount: 55)
+
+    assert_equal [ [ checking.id, spent.id, 40 ], [ spent.id, checking.id, 40 ], [ checking.id, spent.id, 55 ] ], book.entries.order(:id).pluck(:from_account_id, :to_account_id, :amount)
+  end
 end
