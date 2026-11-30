@@ -44,4 +44,14 @@ class LedgerEngine::PeriodAccountTest < ActiveSupport::TestCase
 
     assert_equal [ [ [ @unaccounted.id, 16, Date.new(2026, 11, 2) ] ], 0 ], [ day.entries_out.where(period_part: "close").pluck(:to_account_id, :amount, :on), day.balance_on(Date.new(2026, 11, 2)) ]
   end
+
+  test "moving out more than the allowance leaves a negative amount that the close settles with the remainder account" do
+    client = @book.accounts.create!(name: "Client work", unit: "hours")
+    day = @book.accounts.create!(name: "Ada's day", unit: "hours", allowance: 24, period_length: "day", time_zone: "America/Chicago", remainder_account: @unaccounted, refilled_from: @clock, periods_start_on: Date.new(2026, 11, 2))
+    @book.entries.create!(from_account: day, to_account: client, amount: 30, on: Date.new(2026, 11, 2))
+
+    travel_to(Time.utc(2026, 11, 4, 3)) { day.refill_and_close! }
+
+    assert_equal [ [ [ @unaccounted.id, day.id, 6 ] ], 0 ], [ LedgerEngine::Entry.where(period_part: "close").pluck(:from_account_id, :to_account_id, :amount), day.balance_on(Date.new(2026, 11, 2)) ]
+  end
 end
