@@ -34,4 +34,11 @@ class LedgerEngine::AccountTest < ActiveSupport::TestCase
 
     assert_equal [ [ earned, 80 ], [ spent, -30 ] ], history.map { |line| [ line.other_account, line.amount ] }
   end
+
+  test "an account names the app's record it is kept for" do
+    ada = Worker.create!(name: "Ada")
+    @book.accounts.create!(name: "Ada's cash", unit: "USD", holder: ada)
+
+    assert_equal ada, @book.accounts.find_by!(name: "Ada's cash").holder
+  end
 end

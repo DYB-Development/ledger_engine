@@ -5,6 +5,7 @@ module LedgerEngine
     Line = Data.define(:entry, :other_account, :amount)
 
     belongs_to :book
+    belongs_to :holder, polymorphic: true, optional: true
     has_many :entries_in, class_name: "LedgerEngine::Entry", foreign_key: :to_account_id, inverse_of: :to_account, dependent: :restrict_with_exception
     has_many :entries_out, class_name: "LedgerEngine::Entry", foreign_key: :from_account_id, inverse_of: :from_account, dependent: :restrict_with_exception
 
