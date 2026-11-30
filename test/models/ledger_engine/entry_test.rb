@@ -13,4 +13,10 @@ class LedgerEngine::EntryTest < ActiveSupport::TestCase
 
     assert_equal [ [ @checking.id, @spent.id, 40, Date.new(2026, 11, 2) ] ], @book.entries.pluck(:from_account_id, :to_account_id, :amount, :on)
   end
+
+  test "an entry of no amount is refused" do
+    entry = @book.entries.build(from_account: @checking, to_account: @spent, amount: 0, on: Date.new(2026, 11, 2))
+
+    assert_equal [ "must be greater than 0" ], entry.tap(&:validate).errors[:amount]
+  end
 end
