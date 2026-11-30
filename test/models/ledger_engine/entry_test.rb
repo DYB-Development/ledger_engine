@@ -62,4 +62,10 @@ class LedgerEngine::EntryTest < ActiveSupport::TestCase
 
     assert_equal ada, LedgerEngine::Entry.find(entry.id).source
   end
+
+  test "a reversal carries the name of the entry it reverses" do
+    entry = @book.entries.create!(from_account: @checking, to_account: @spent, amount: 40, on: Date.new(2026, 11, 2), name: "Paper")
+
+    assert_equal "Paper", entry.reverse!.name
+  end
 end

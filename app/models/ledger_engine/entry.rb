@@ -18,7 +18,7 @@ module LedgerEngine
     def readonly? = persisted?
 
     def reverse!(on: self.on)
-      self.class.create!(book: book, from_account: to_account, to_account: from_account, amount: amount, on: on, reverses: self)
+      self.class.create!(book: book, from_account: to_account, to_account: from_account, amount: amount, on: on, name: name, reverses: self)
     end
 
     private
