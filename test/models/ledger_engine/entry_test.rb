@@ -55,4 +55,11 @@ class LedgerEngine::EntryTest < ActiveSupport::TestCase
 
     assert_equal [ "has already been reversed" ], error.record.errors[:reverses]
   end
+
+  test "an entry names the app's record that caused it" do
+    ada = Worker.create!(name: "Ada")
+    entry = @book.entries.create!(from_account: @checking, to_account: @spent, amount: 40, on: Date.new(2026, 11, 2), source: ada)
+
+    assert_equal ada, LedgerEngine::Entry.find(entry.id).source
+  end
 end

@@ -6,6 +6,7 @@ module LedgerEngine
     belongs_to :from_account, class_name: "LedgerEngine::Account"
     belongs_to :to_account, class_name: "LedgerEngine::Account"
     belongs_to :reverses, class_name: "LedgerEngine::Entry", optional: true
+    belongs_to :source, polymorphic: true, optional: true
 
     validates :amount, numericality: { greater_than: 0 }
     validate :moves_within_one_unit
