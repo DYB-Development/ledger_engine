@@ -14,4 +14,10 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal [ first, "Bought", "soap", soap ], [ LedgerEngine.account_for(soap, "Bought", unit: "soap"), first.name, first.unit, first.holder ]
   end
+
+  test "the account for a record not yet saved is built and left unsaved" do
+    account = LedgerEngine.account_for(Worker.new(name: "Ada"), "Time", unit: "hours")
+
+    assert_predicate account, :new_record?
+  end
 end
