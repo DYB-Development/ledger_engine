@@ -96,4 +96,12 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal [ [ checking.id, spent.id, 40 ], [ spent.id, checking.id, 40 ] ], book.entries.order(:id).pluck(:from_account_id, :to_account_id, :amount)
   end
+
+  test "the problems with an entry are the reasons it would be refused" do
+    book = LedgerEngine::Book.current
+    checking = book.accounts.create!(name: "Checking", unit: "USD")
+    spent = book.accounts.create!(name: "Spent", unit: "USD")
+
+    assert_equal [ [ "Amount must be greater than 0" ], [] ], [ -5, 40 ].map { |amount| LedgerEngine.entry_problems(from: checking, to: spent, amount: amount, on: Date.new(2026, 11, 2), name: "Paper") }
+  end
 end

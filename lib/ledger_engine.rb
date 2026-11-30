@@ -27,4 +27,9 @@ module LedgerEngine
   end
 
   def self.reverse_entry(source) = Entry.standing.where(source: source).last&.reverse!
+
+  def self.entry_problems(from:, to:, amount:, on:, name:)
+    entry = Book.current.entries.build(from_account: from, to_account: to, amount: amount, on: on, name: name)
+    entry.valid? ? [] : entry.errors.full_messages
+  end
 end
