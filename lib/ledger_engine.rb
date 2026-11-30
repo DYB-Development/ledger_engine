@@ -32,4 +32,8 @@ module LedgerEngine
     entry = Book.current.entries.build(from_account: from, to_account: to, amount: amount, on: on, name: name)
     entry.valid? ? [] : entry.errors.full_messages
   end
+
+  def self.write_entry(source, from:, to:, amount:, on:, name:, details: {})
+    Book.current.entries.create!(from_account: from, to_account: to, amount: amount, on: on, name: name, details: details, source: source).id
+  end
 end

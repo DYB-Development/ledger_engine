@@ -104,4 +104,17 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal [ [ "Amount must be greater than 0" ], [] ], [ -5, 40 ].map { |amount| LedgerEngine.entry_problems(from: checking, to: spent, amount: amount, on: Date.new(2026, 11, 2), name: "Paper") }
   end
+
+  test "writing a record's entry records it beside any it already wrote and returns its id" do
+    book = LedgerEngine::Book.current
+    checking = book.accounts.create!(name: "Checking", unit: "USD")
+    spent = book.accounts.create!(name: "Spent", unit: "USD")
+    paper = Worker.create!(name: "Paper")
+    values = { from: checking, to: spent, amount: 40, on: Date.new(2026, 11, 2), name: "Paper", details: { "sheets" => 500 } }
+    first = LedgerEngine.write_entry(paper, **values)
+
+    second = LedgerEngine.write_entry(paper, **values)
+
+    assert_equal [ [ first, paper, 40, { "sheets" => 500 } ], [ second, paper, 40, { "sheets" => 500 } ] ], book.entries.order(:id).map { |entry| [ entry.id, entry.source, entry.amount, entry.details ] }
+  end
 end
