@@ -47,4 +47,9 @@ module LedgerEngine
   end
 
   def self.entries?(source) = Entry.exists?(source: source)
+
+  def self.balance_of(holders, purpose, on:)
+    accounts = Account.where(holder: holders, name: purpose).select(:id)
+    Entry.where(to_account_id: accounts, on: ..on).sum(:amount) - Entry.where(from_account_id: accounts, on: ..on).sum(:amount)
+  end
 end

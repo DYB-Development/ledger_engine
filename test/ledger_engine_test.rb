@@ -137,4 +137,14 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal [ true, false ], [ paper, Worker.create!(name: "Pens") ].map { |record| LedgerEngine.entries?(record) }
   end
+
+  test "the balance of several records' accounts for a purpose on a date is their total on that date" do
+    first = Worker.create!(name: "First batch")
+    second = Worker.create!(name: "Second batch")
+    bought = LedgerEngine.account_for(nil, "Bought", unit: "soap")
+    LedgerEngine.write_entry(first, from: bought, to: LedgerEngine.account_for(first, "On hand", unit: "soap"), amount: 20, on: Date.new(2026, 9, 1), name: "Bought")
+    LedgerEngine.write_entry(second, from: bought, to: LedgerEngine.account_for(second, "On hand", unit: "soap"), amount: 5, on: Date.new(2026, 9, 15), name: "Bought")
+
+    assert_equal [ 20, 25 ], [ Date.new(2026, 9, 10), Date.new(2026, 9, 20) ].map { |date| LedgerEngine.balance_of([ first, second ], "On hand", on: date) }
+  end
 end
