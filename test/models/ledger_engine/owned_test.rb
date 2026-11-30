@@ -13,4 +13,10 @@ class LedgerEngine::OwnedTest < ActiveSupport::TestCase
   test "another account's accounts and entries cannot be read" do
     assert_equal [ 0, 0 ], [ LedgerEngine::Account.count, LedgerEngine::Entry.count ]
   end
+
+  test "an account that links to another account's account is refused" do
+    account = LedgerEngine::Book.current.accounts.build(name: "Ada's day", unit: "USD", remainder_account_id: @checking.id)
+
+    assert_equal [ "belongs to another account" ], account.tap(&:validate).errors[:remainder_account]
+  end
 end
