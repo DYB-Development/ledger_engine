@@ -11,7 +11,9 @@ module LedgerEngine
     book = Book.current
     clock = book.accounts.create_with(unit: "hours").find_or_create_by!(holder: nil, name: "Clock")
     unaccounted = account_for(holder, "Unaccounted", unit: "hours")
-    book.accounts.create_with(unit: "hours", allowance: 24, period_length: "day", time_zone: time_zone, remainder_account: unaccounted, refilled_from: clock, periods_start_on: from)
+    day = book.accounts.create_with(unit: "hours", allowance: 24, period_length: "day", time_zone: time_zone, remainder_account: unaccounted, refilled_from: clock, periods_start_on: from)
       .find_or_create_by!(holder: holder, name: "Day")
+    day.update!(periods_start_on: from) if from < day.periods_start_on
+    day
   end
 end

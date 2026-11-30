@@ -28,4 +28,11 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal [ 24, "day", "America/Chicago", Date.new(2026, 11, 2), ada, "Unaccounted", ada, "hours" ], [ day.allowance, day.period_length, day.time_zone, day.periods_start_on, day.holder, day.remainder_account.name, day.remainder_account.holder, day.unit ]
   end
+
+  test "a day account asked for an earlier day starts its days from that day" do
+    washer = Worker.create!(name: "Pressure washer")
+    LedgerEngine.day_account_for(washer, time_zone: "America/Chicago", from: Date.new(2026, 11, 2))
+
+    assert_equal Date.new(2026, 10, 30), LedgerEngine.day_account_for(washer, time_zone: "America/Chicago", from: Date.new(2026, 10, 30)).periods_start_on
+  end
 end
