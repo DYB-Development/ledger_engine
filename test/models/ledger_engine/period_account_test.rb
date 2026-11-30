@@ -90,4 +90,12 @@ class LedgerEngine::PeriodAccountTest < ActiveSupport::TestCase
 
     assert_equal [ 8, 16 ], [ period.moved_out, period.to_remainder ]
   end
+
+  test "an account names each period that has ended without being filled and closed, and none once they are closed" do
+    day = @book.accounts.create!(name: "Ada's day", unit: "hours", allowance: 24, period_length: "day", time_zone: "America/Chicago", remainder_account: @unaccounted, refilled_from: @clock, periods_start_on: Date.new(2026, 11, 2))
+
+    before, after = travel_to(Time.utc(2026, 11, 4, 18)) { [ day.unclosed_period_starts, day.tap(&:refill_and_close!).unclosed_period_starts ] }
+
+    assert_equal [ [ Date.new(2026, 11, 2), Date.new(2026, 11, 3) ], [] ], [ before, after ]
+  end
 end

@@ -14,6 +14,13 @@ module LedgerEngine
         end
       end
 
+      def unclosed_period_starts(today: today_in_zone)
+        filled = entries_in.standing.where(period_part: "fill").pluck(:period_starts_on).to_set
+        moved = entries_in.group(:on).sum(:amount).merge(entries_out.group(:on).sum(:amount).transform_values(&:-@)) { |_, coming_in, going_out| coming_in + going_out }
+        ended = period_starts_through(today).select { |start| period_end(start) < today }
+        ended.reject { |start| filled.include?(start) && moved.sum { |on, amount| (on <= period_end(start)) ? amount : 0 }.zero? }
+      end
+
       def period_on(date)
         start = period_start_for(date)
         within = start..period_end(start)
