@@ -21,4 +21,17 @@ class LedgerEngine::AccountTest < ActiveSupport::TestCase
 
     assert_equal 70, checking.balance_on(Date.new(2026, 11, 2))
   end
+
+  test "an account's history within a date range lists each entry with the account on the other side" do
+    checking = @book.accounts.create!(name: "Checking", unit: "USD")
+    spent = @book.accounts.create!(name: "Spent", unit: "USD")
+    earned = @book.accounts.create!(name: "Earned", unit: "USD")
+    @book.entries.create!(from_account: earned, to_account: checking, amount: 100, on: Date.new(2026, 10, 31))
+    @book.entries.create!(from_account: earned, to_account: checking, amount: 80, on: Date.new(2026, 11, 1))
+    @book.entries.create!(from_account: checking, to_account: spent, amount: 30, on: Date.new(2026, 11, 2))
+
+    history = checking.history(Date.new(2026, 11, 1)..Date.new(2026, 11, 30))
+
+    assert_equal [ [ earned, 80 ], [ spent, -30 ] ], history.map { |line| [ line.other_account, line.amount ] }
+  end
 end
