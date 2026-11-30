@@ -54,4 +54,11 @@ class LedgerEngine::PeriodAccountTest < ActiveSupport::TestCase
 
     assert_equal [ [ [ @unaccounted.id, day.id, 6 ] ], 0 ], [ LedgerEngine::Entry.where(period_part: "close").pluck(:from_account_id, :to_account_id, :amount), day.balance_on(Date.new(2026, 11, 2)) ]
   end
+
+  test "writing the fills and closes twice records nothing new" do
+    day = @book.accounts.create!(name: "Ada's day", unit: "hours", allowance: 24, period_length: "day", time_zone: "America/Chicago", remainder_account: @unaccounted, refilled_from: @clock, periods_start_on: Date.new(2026, 11, 2))
+    travel_to(Time.utc(2026, 11, 4, 3)) { day.refill_and_close! }
+
+    assert_no_difference(-> { @book.entries.count }) { travel_to(Time.utc(2026, 11, 4, 3)) { day.refill_and_close! } }
+  end
 end
