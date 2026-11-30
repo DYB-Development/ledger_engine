@@ -227,4 +227,16 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal [ [ dana, -3 ] ], moves.map { |move| [ move.other_holder, move.amount ] }
   end
+
+  test "a history can leave out every entry that was reversed and every reversal" do
+    book = LedgerEngine::Book.current
+    checking = book.accounts.create!(name: "Checking", unit: "USD")
+    spent = book.accounts.create!(name: "Spent", unit: "USD")
+    book.entries.create!(from_account: checking, to_account: spent, amount: 40, on: Date.new(2026, 9, 2), name: "Fuel").reverse!
+    book.entries.create!(from_account: checking, to_account: spent, amount: 30, on: Date.new(2026, 9, 3), name: "Parking")
+
+    moves = LedgerEngine.history_of([ nil ], "Spent", within: Date.new(2026, 9, 1)..Date.new(2026, 9, 30), standing: true)
+
+    assert_equal [ [ "Parking", 30 ] ], moves.map { |move| [ move.name, move.amount ] }
+  end
 end

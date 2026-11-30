@@ -86,10 +86,11 @@ module LedgerEngine
     Entry.where(to_account_id: accounts, on: within).sum(:amount) - Entry.where(from_account_id: accounts, on: within).sum(:amount)
   end
 
-  def self.history_of(holders, purpose, within:, periods: true)
+  def self.history_of(holders, purpose, within:, periods: true, standing: false)
     ids = Account.where(holder: holders, name: purpose).ids
     entries = Entry.where(on: within).where(to_account_id: ids).or(Entry.where(on: within, from_account_id: ids))
     entries = entries.where(period_part: nil) unless periods
+    entries = entries.merge(Entry.standing) if standing
     entries.includes(from_account: :holder, to_account: :holder).order(:on, :id).map { |entry| move_of(entry, ids) }
   end
 
