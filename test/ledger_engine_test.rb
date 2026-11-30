@@ -59,4 +59,17 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_no_difference(-> { book.entries.count }) { LedgerEngine.keep_entry(paper, **values) }
   end
+
+  test "a record's entry keeps the details it was written with, and changing only the details writes a new version" do
+    book = LedgerEngine::Book.current
+    checking = book.accounts.create!(name: "Checking", unit: "USD")
+    spent = book.accounts.create!(name: "Spent", unit: "USD")
+    paper = Worker.create!(name: "Paper")
+    values = { from: checking, to: spent, amount: 40, on: Date.new(2026, 11, 2), name: "Paper" }
+
+    LedgerEngine.keep_entry(paper, **values, details: { started_at: "08:00" })
+    LedgerEngine.keep_entry(paper, **values, details: { "started_at" => "09:00" })
+
+    assert_equal [ { "started_at" => "08:00" }, { "started_at" => "08:00" }, { "started_at" => "09:00" } ], book.entries.order(:id).pluck(:details)
+  end
 end

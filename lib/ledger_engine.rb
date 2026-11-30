@@ -17,8 +17,8 @@ module LedgerEngine
     day
   end
 
-  def self.keep_entry(source, from:, to:, amount:, on:, name:)
-    values = { from_account: from, to_account: to, amount: amount, on: on, name: name }
+  def self.keep_entry(source, from:, to:, amount:, on:, name:, details: {})
+    values = { from_account: from, to_account: to, amount: amount, on: on, name: name, details: details.deep_stringify_keys }
     standing = Entry.standing.where(source: source).last
     return if standing && values.all? { |part, value| standing.public_send(part) == value }
 
