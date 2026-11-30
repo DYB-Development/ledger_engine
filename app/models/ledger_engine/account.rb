@@ -6,6 +6,8 @@ module LedgerEngine
 
     belongs_to :book
     belongs_to :holder, polymorphic: true, optional: true
+    belongs_to :remainder_account, class_name: "LedgerEngine::Account", optional: true
+    belongs_to :refilled_from, class_name: "LedgerEngine::Account", optional: true
     has_many :entries_in, class_name: "LedgerEngine::Entry", foreign_key: :to_account_id, inverse_of: :to_account, dependent: :restrict_with_exception
     has_many :entries_out, class_name: "LedgerEngine::Entry", foreign_key: :from_account_id, inverse_of: :from_account, dependent: :restrict_with_exception
 

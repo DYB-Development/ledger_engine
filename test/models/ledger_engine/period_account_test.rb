@@ -1,0 +1,16 @@
+require "test_helper"
+
+class LedgerEngine::PeriodAccountTest < ActiveSupport::TestCase
+  setup do
+    LedgerEngine::Current.account_id = 1
+    @book = LedgerEngine::Book.current
+    @clock = @book.accounts.create!(name: "Clock", unit: "hours")
+    @unaccounted = @book.accounts.create!(name: "Unaccounted", unit: "hours")
+  end
+
+  test "an account takes an allowance, a period length, a time zone, a remainder account and an account it is refilled from" do
+    day = @book.accounts.create!(name: "Ada's day", unit: "hours", allowance: 24, period_length: "day", time_zone: "America/Chicago", remainder_account: @unaccounted, refilled_from: @clock, periods_start_on: Date.new(2026, 11, 2))
+
+    assert_equal [ 24, "day", "America/Chicago", @unaccounted, @clock, Date.new(2026, 11, 2) ], day.reload.then { |saved| [ saved.allowance, saved.period_length, saved.time_zone, saved.remainder_account, saved.refilled_from, saved.periods_start_on ] }
+  end
+end
