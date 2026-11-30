@@ -20,4 +20,10 @@ class LedgerEngine::PeriodAccountTest < ActiveSupport::TestCase
 
     assert_equal [ "must be in hours" ], day.tap(&:validate).errors[:remainder_account]
   end
+
+  test "a period length other than a day, a week or a month is refused" do
+    day = @book.accounts.build(name: "Ada's year", unit: "hours", allowance: 24, period_length: "year", time_zone: "America/Chicago", remainder_account: @unaccounted, refilled_from: @clock)
+
+    assert_equal [ "is not included in the list" ], day.tap(&:validate).errors[:period_length]
+  end
 end

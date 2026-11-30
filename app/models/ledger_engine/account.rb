@@ -1,6 +1,7 @@
 module LedgerEngine
   class Account < ApplicationRecord
     include Owned
+    include Refilled
 
     Line = Data.define(:entry, :other_account, :amount)
 
@@ -12,6 +13,7 @@ module LedgerEngine
     has_many :entries_out, class_name: "LedgerEngine::Entry", foreign_key: :from_account_id, inverse_of: :from_account, dependent: :restrict_with_exception
 
     validate :remainder_in_the_same_unit
+    validates :period_length, inclusion: { in: PERIOD_LENGTHS }, allow_nil: true
 
     def balance_on(date) = entries_in.where(on: ..date).sum(:amount) - entries_out.where(on: ..date).sum(:amount)
 
