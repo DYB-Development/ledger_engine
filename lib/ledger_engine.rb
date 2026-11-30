@@ -25,4 +25,6 @@ module LedgerEngine
     standing&.reverse!
     Book.current.entries.create!(**values, source: source) unless amount.to_d.zero?
   end
+
+  def self.reverse_entry(source) = Entry.standing.where(source: source).last&.reverse!
 end
