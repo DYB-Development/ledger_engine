@@ -2,6 +2,7 @@ require "ledger_engine/version"
 require "ledger_engine/engine"
 
 module LedgerEngine
+  Move = Data.define(:on, :name, :other_account, :other_holder, :amount, :reversal, :details)
   Written = Data.define(:written_at, :on, :amount)
   Unclosed = Data.define(:account_name, :holder, :starts_on)
 
@@ -84,4 +85,17 @@ module LedgerEngine
     accounts = Account.where(holder: holder, name: purpose).select(:id)
     Entry.where(to_account_id: accounts, on: within).sum(:amount) - Entry.where(from_account_id: accounts, on: within).sum(:amount)
   end
+
+  def self.history_of(holders, purpose, within:)
+    ids = Account.where(holder: holders, name: purpose).ids
+    entries = Entry.where(on: within).where(to_account_id: ids).or(Entry.where(on: within, from_account_id: ids))
+    entries.includes(from_account: :holder, to_account: :holder).order(:on, :id).map { |entry| move_of(entry, ids) }
+  end
+
+  def self.move_of(entry, ids)
+    coming_in = ids.include?(entry.to_account_id)
+    other = coming_in ? entry.from_account : entry.to_account
+    Move.new(on: entry.on, name: entry.name, other_account: other.name, other_holder: other.holder, amount: coming_in ? entry.amount : -entry.amount, reversal: entry.reverses_id?, details: entry.details)
+  end
+  private_class_method :move_of
 end

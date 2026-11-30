@@ -204,4 +204,15 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal 5, LedgerEngine.moved_within(dana, "Time", within: Date.new(2026, 11, 1)..Date.new(2026, 11, 30))
   end
+
+  test "the history of several records' accounts for a purpose lists each entry that moved them, with the account on the other side" do
+    batch = Worker.create!(name: "Batch")
+    on_hand = LedgerEngine.account_for(batch, "On hand", unit: "soap")
+    LedgerEngine.write_entry(batch, from: LedgerEngine.account_for(nil, "Bought", unit: "soap"), to: on_hand, amount: 20, on: Date.new(2026, 9, 1), name: "Bought")
+    LedgerEngine.write_entry(batch, from: on_hand, to: LedgerEngine.account_for(nil, "Used", unit: "soap"), amount: 10, on: Date.new(2026, 9, 10), name: "Used")
+
+    history = LedgerEngine.history_of([ batch ], "On hand", within: Date.new(2026, 9, 1)..Date.new(2026, 9, 30))
+
+    assert_equal [ [ Date.new(2026, 9, 1), "Bought", 20 ], [ Date.new(2026, 9, 10), "Used", -10 ] ], history.map { |line| [ line.on, line.other_account, line.amount ] }
+  end
 end
