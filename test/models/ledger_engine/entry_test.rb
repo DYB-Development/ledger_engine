@@ -46,4 +46,13 @@ class LedgerEngine::EntryTest < ActiveSupport::TestCase
 
     assert_equal [ @spent, @checking, 40, Date.new(2026, 11, 5), entry ], [ reversal.from_account, reversal.to_account, reversal.amount, reversal.on, reversal.reverses ]
   end
+
+  test "an entry already reversed cannot be reversed again" do
+    entry = @book.entries.create!(from_account: @checking, to_account: @spent, amount: 40, on: Date.new(2026, 11, 2))
+    entry.reverse!
+
+    error = assert_raises(ActiveRecord::RecordInvalid) { entry.reverse! }
+
+    assert_equal [ "has already been reversed" ], error.record.errors[:reverses]
+  end
 end

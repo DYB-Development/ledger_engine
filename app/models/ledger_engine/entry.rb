@@ -10,6 +10,7 @@ module LedgerEngine
     validates :amount, numericality: { greater_than: 0 }
     validate :moves_within_one_unit
     validate :moves_between_two_accounts
+    validates :reverses, uniqueness: { message: "has already been reversed" }, allow_nil: true
 
     before_validation { self.unit = from_account&.unit }
 
