@@ -4,7 +4,10 @@ module LedgerEngine
       PERIOD_LENGTHS = %w[day week month].freeze
 
       def refill_and_close!(today: today_in_zone)
-        period_starts_through(today).each { |start| fill(start) }
+        period_starts_through(today).each do |start|
+          fill(start)
+          close(start) if period_end(start) < today
+        end
       end
 
       private
@@ -29,12 +32,22 @@ module LedgerEngine
 
       def next_period_start(start) = start + 1.public_send(period_length)
 
+      def period_end(start) = next_period_start(start) - 1
+
       def filled?(start) = entries_in.exists?(period_part: "fill", period_starts_on: start)
 
       def fill(start)
         return if filled?(start)
 
         Entry.create!(book: book, from_account: refilled_from, to_account: self, amount: allowance, on: start, name: "Allowance", period_part: "fill", period_starts_on: start)
+      end
+
+      def close(start)
+        left = balance_on(period_end(start))
+        return if left.zero?
+
+        from, to = left.positive? ? [ self, remainder_account ] : [ remainder_account, self ]
+        Entry.create!(book: book, from_account: from, to_account: to, amount: left.abs, on: period_end(start), name: "Left at the end of the period", period_part: "close", period_starts_on: start)
       end
     end
   end
