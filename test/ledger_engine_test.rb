@@ -182,4 +182,14 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal [ [ "Day", washer, Date.new(2026, 11, 2) ] ], unclosed.map { |period| [ period.account_name, period.holder, period.starts_on ] }
   end
+
+  test "a record's account for a purpose is used once any entry moves it, even one later reversed" do
+    batch = Worker.create!(name: "Batch")
+    soap = Worker.create!(name: "Truck soap")
+    LedgerEngine.account_for(soap, "Used", unit: "soap")
+    LedgerEngine.keep_entry(batch, from: LedgerEngine.account_for(nil, "Bought", unit: "soap"), to: LedgerEngine.account_for(batch, "On hand", unit: "soap"), amount: 20, on: Date.new(2026, 9, 1), name: "Bought")
+    LedgerEngine.reverse_entry(batch)
+
+    assert_equal [ true, false ], [ LedgerEngine.account_used?(batch, "On hand"), LedgerEngine.account_used?(soap, "Used") ]
+  end
 end

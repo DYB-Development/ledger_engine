@@ -74,4 +74,9 @@ module LedgerEngine
       account.unclosed_period_starts.map { |start| Unclosed.new(account_name: account.name, holder: account.holder, starts_on: start) }
     end
   end
+
+  def self.account_used?(holder, purpose)
+    accounts = Account.where(holder: holder, name: purpose).select(:id)
+    Entry.where(to_account_id: accounts).or(Entry.where(from_account_id: accounts)).exists?
+  end
 end
