@@ -215,4 +215,16 @@ class LedgerEngineTest < ActiveSupport::TestCase
 
     assert_equal [ [ Date.new(2026, 9, 1), "Bought", 20 ], [ Date.new(2026, 9, 10), "Used", -10 ] ], history.map { |line| [ line.on, line.other_account, line.amount ] }
   end
+
+  test "a history can leave out period fills and closes and names the record on the other side of each move" do
+    washer = Worker.create!(name: "Pressure washer")
+    dana = Worker.create!(name: "Dana Reyes")
+    day = LedgerEngine.day_account_for(washer, time_zone: "America/Chicago", from: Date.new(2026, 11, 2))
+    LedgerEngine.keep_entry(washer, from: day, to: LedgerEngine.account_for(dana, "Time", unit: "hours"), amount: 3, on: Date.new(2026, 11, 2), name: "Driveway")
+    travel_to(Time.utc(2026, 11, 4, 12)) { day.refill_and_close! }
+
+    moves = LedgerEngine.history_of([ washer ], "Day", within: Date.new(2026, 11, 2)..Date.new(2026, 11, 2), periods: false)
+
+    assert_equal [ [ dana, -3 ] ], moves.map { |move| [ move.other_holder, move.amount ] }
+  end
 end
